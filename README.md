@@ -88,15 +88,15 @@ Build x86_64, aarch64, and armv7 images locally:
 
 This creates these local tags without pushing them:
 
-- `aicacia/ddns:0.1.0-x86_64`
-- `aicacia/ddns:0.1.0-aarch64`
-- `aicacia/ddns:0.1.0-armv7`
+- `aicacia/ddns:{CARGO_VERSION}-x86_64`
+- `aicacia/ddns:{CARGO_VERSION}-aarch64`
+- `aicacia/ddns:{CARGO_VERSION}-armv7`
 
 Run the x86_64 image:
 
 ```bash
 docker run --rm -v ${PWD}/config.json:/app/config.json:ro \
-  aicacia/ddns:0.1.0-x86_64
+  aicacia/ddns:{CARGO_VERSION}-x86_64
 ```
 
 After `docker login`, build all architectures and push one multi-architecture image index with both release tags:
@@ -105,7 +105,7 @@ After `docker login`, build all architectures and push one multi-architecture im
 ./scripts/docker-bake.sh release
 ```
 
-This publishes only `aicacia/ddns:0.1.0` and `aicacia/ddns:latest`. It does not publish the architecture-specific tags. Docker selects the correct architecture when users run either release tag.
+This publishes only `aicacia/ddns:{CARGO_VERSION}` and `aicacia/ddns:latest`. It does not publish the architecture-specific tags. Docker selects the correct architecture when users run either release tag.
 
 The script reads the package `version` from the tracked `Cargo.toml`. Update that value and refresh `Cargo.lock` in a release commit. The script passes the version to every image tag; no separate Docker version needs editing.
 
