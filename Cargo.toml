@@ -9,7 +9,7 @@ edition = "2024"
 license = "MIT/Apache-2.0"
 name = "ddns"
 repository = "https://github.com/aicacia/rs-ddns"
-rust-version = "1.88"
+rust-version = "1.100"
 version = "0.1.0"
 
 default-run = "ddns"

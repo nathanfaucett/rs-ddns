@@ -62,6 +62,8 @@ Update every hour:
 ddns --config config.json watch --interval-in-seconds 3600
 ```
 
+Watch mode stores the last successfully updated addresses in memory. It skips Cloudflare and Linode API calls while the public addresses remain unchanged. Public IP lookup still runs each interval. The cache resets after a restart and is not updated after a failed provider update.
+
 Add domains from the CLI:
 
 ```bash

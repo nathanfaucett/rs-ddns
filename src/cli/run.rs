@@ -3,7 +3,10 @@ use std::{io, str::FromStr, sync::Arc, time::Duration};
 use tokio_util::sync::CancellationToken;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::{core::config::Config, service::ddns::ddns};
+use crate::{
+  core::config::Config,
+  service::ddns::{ddns, ddns_cached},
+};
 
 #[cfg(feature = "completions")]
 use super::completions;
@@ -68,7 +71,8 @@ pub async fn run_forever_command(
   interval_in_seconds: u64,
   cancellation_token: CancellationToken,
 ) -> io::Result<()> {
-  ddns(config.as_ref(), domains.as_deref()).await?;
+  let mut last_addresses = None;
+  ddns_cached(config.as_ref(), domains.as_deref(), &mut last_addresses).await?;
   loop {
     tokio::select! {
       _ = cancellation_token.cancelled() => {
@@ -76,7 +80,7 @@ pub async fn run_forever_command(
         return Ok(());
       }
       _ = tokio::time::sleep(Duration::from_secs(interval_in_seconds)) => {
-        ddns(config.as_ref(), domains.as_deref()).await?;
+        ddns_cached(config.as_ref(), domains.as_deref(), &mut last_addresses).await?;
       }
     }
   }
