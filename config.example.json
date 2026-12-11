@@ -1,4 +1,6 @@
 {
-  "domains": [],
-  "linode_api_key": ""
+  "provider": "cloudflare",
+  "domains": ["home.example.com"],
+  "api_token": "",
+  "log_level": "info"
 }

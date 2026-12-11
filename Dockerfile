@@ -1,33 +1,36 @@
-FROM rust:1.88-bookworm AS builder
+FROM rust:1-bookworm AS builder
 
-RUN apt update && apt -yq upgrade
-RUN apt -yq install musl-tools libpq-dev
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates cmake musl-tools && \
+    rm -rf /var/lib/apt/lists/*
 
-RUN rustup default stable
-
-ARG TARGET=x86_64-unknown-linux-musl
-RUN rustup target add ${TARGET}
+ARG TARGETPLATFORM
+RUN case "${TARGETPLATFORM}" in \
+    linux/amd64) echo x86_64-unknown-linux-musl > /tmp/rust-target ;; \
+    linux/arm64) echo aarch64-unknown-linux-musl > /tmp/rust-target ;; \
+    linux/arm/v7) echo armv7-unknown-linux-musleabihf > /tmp/rust-target ;; \
+    *) echo "Unsupported platform: ${TARGETPLATFORM}" >&2; exit 1 ;; \
+    esac
+RUN rustup target add "$(cat /tmp/rust-target)"
 
 WORKDIR /
 RUN cargo new app && touch /app/src/lib.rs
 WORKDIR /app
-RUN cargo new linode-api-client && touch /app/linode-api-client/src/lib.rs
 
 COPY Cargo.toml Cargo.lock ./
-RUN cargo build --target ${TARGET} --release
+RUN cargo build --locked --target "$(cat /tmp/rust-target)" --release
 
 COPY . .
-RUN touch /app/src/lib.rs && touch /app/src/main.rs
-RUN cargo build --target ${TARGET} --release
+RUN touch /app/src/lib.rs && touch /app/src/main.rs && \
+    cargo build --locked --target "$(cat /tmp/rust-target)" --release && \
+    cp "/app/target/$(cat /tmp/rust-target)/release/ddns" /app/ddns
 
 FROM scratch
-LABEL org.opencontainers.image.source=https://github.com/aicacia/rs-linode-ddns
+LABEL org.opencontainers.image.source=https://github.com/aicacia/rs-ddns
 
 WORKDIR /app
 
-ARG TARGET=x86_64-unknown-linux-musl
-COPY --from=builder /app/target/${TARGET}/release/linode-ddns /app/linode-ddns
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=builder /app/ddns /app/ddns
 
-ENV RUN_MODE=production
-
-CMD ["/app/linode-ddns", "-c", "/app/config.json", "watch"]
+CMD ["/app/ddns", "-c", "/app/config.json", "watch"]

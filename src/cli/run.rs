@@ -10,11 +10,11 @@ use super::completions;
 use super::opt::{Command, Opt};
 
 pub async fn run(opt: Opt) -> io::Result<()> {
-  let config = match Config::new(&opt.config).await {
+  let config = match Config::new(&opt.config) {
     Ok(c) => Arc::new(c),
     Err(e) => {
-      log::error!("Error parsing Config: {}", e);
-      return Err(io::Error::new(io::ErrorKind::Other, e));
+      tracing::error!("Error parsing Config: {e}");
+      return Err(io::Error::other(e));
     }
   };
 
@@ -42,21 +42,14 @@ pub async fn run(opt: Opt) -> io::Result<()> {
       interval_in_seconds,
     } => {
       let cancellation_token = CancellationToken::new();
-
-      let serve_handle = tokio::spawn(run_forever_command(
-        config,
-        domains,
-        interval_in_seconds,
-        cancellation_token.clone(),
-      ));
-
-      shutdown_signal(cancellation_token).await;
-
-      match serve_handle.await {
-        Ok(_) => {}
-        Err(e) => {
-          log::error!("Error: {}", e);
-        }
+      tokio::select! {
+        result = run_forever_command(
+          config,
+          domains,
+          interval_in_seconds,
+          cancellation_token.clone(),
+        ) => result?,
+        _ = shutdown_signal(cancellation_token) => {}
       }
     }
     #[cfg(feature = "completions")]
@@ -66,7 +59,7 @@ pub async fn run(opt: Opt) -> io::Result<()> {
 }
 
 pub async fn run_command(config: Arc<Config>, domains: Option<Vec<String>>) -> io::Result<()> {
-  ddns(config.as_ref(), domains.as_ref().map(Vec::as_slice)).await
+  ddns(config.as_ref(), domains.as_deref()).await
 }
 
 pub async fn run_forever_command(
@@ -75,15 +68,15 @@ pub async fn run_forever_command(
   interval_in_seconds: u64,
   cancellation_token: CancellationToken,
 ) -> io::Result<()> {
-  ddns(config.as_ref(), domains.as_ref().map(Vec::as_slice)).await?;
+  ddns(config.as_ref(), domains.as_deref()).await?;
   loop {
     tokio::select! {
       _ = cancellation_token.cancelled() => {
-        log::info!("Shutting down");
+        tracing::info!("Shutting down");
         return Ok(());
       }
       _ = tokio::time::sleep(Duration::from_secs(interval_in_seconds)) => {
-        ddns(config.as_ref(), domains.as_ref().map(Vec::as_slice)).await?;
+        ddns(config.as_ref(), domains.as_deref()).await?;
       }
     }
   }
@@ -104,7 +97,7 @@ async fn shutdown_signal(cancellation_token: CancellationToken) {
   };
 
   #[cfg(not(unix))]
-  let terminate = std::future::pending::<()>();
+  let terminate = std::future::pending::<io::Result<()>>();
 
   let result = tokio::select! {
     result = ctrl_c => result,
@@ -112,8 +105,8 @@ async fn shutdown_signal(cancellation_token: CancellationToken) {
   };
 
   match result {
-    Ok(_) => log::info!("Shutdown signal received, shutting down"),
-    Err(e) => log::error!("Error receiving shutdown signal: {}", e),
+    Ok(_) => tracing::info!("Shutdown signal received, shutting down"),
+    Err(e) => tracing::error!("Error receiving shutdown signal: {e}"),
   }
 
   cancellation_token.cancel();

@@ -1,25 +1,25 @@
 [package]
 authors = ["Nathan Faucett <nathanfaucett@gmail.com>"]
-description = "Linode DDNS"
+description = "Provider-independent dynamic DNS client"
 
-categories = ["database"]
-keywords = ["database", "typescript", "postgres", "mysql", "sqlite"]
+categories = ["network-programming"]
+keywords = ["ddns", "dns", "linode", "cloudflare"]
 
-edition = "2021"
+edition = "2024"
 license = "MIT/Apache-2.0"
-name = "linode-ddns"
-repository = "https://github.com/aicacia/linode-ddns"
-rust-version = "1.56"
+name = "ddns"
+repository = "https://github.com/aicacia/rs-ddns"
+rust-version = "1.88"
 version = "0.1.0"
 
-default-run = "linode-ddns"
+default-run = "ddns"
 
 [lib]
-name = "linode_ddns"
+name = "ddns"
 path = "src/lib.rs"
 
 [[bin]]
-name = "linode-ddns"
+name = "ddns"
 path = "src/main.rs"
 
 [features]
@@ -28,47 +28,42 @@ default = ["completions"]
 completions = ["dep:clap_complete"]
 
 [dependencies]
+async-trait = { version = "0.1", default-features = false }
 config = { version = "0.15", default-features = false, features = ["json"] }
 
-clap = { version = "4.5", default-features = false, features = [
-  "derive",
-  "env",
+clap = { version = "4.6", features = ["derive", "env"] }
+clap_complete = { version = "4.6", default-features = false, optional = true }
+cloudflare = { version = "0.14", default-features = false, features = [
+    "rustls-tls",
 ] }
-clap_complete = { version = "4.5", default-features = false, optional = true }
 
-log = { version = "0.4", default-features = false }
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = [
-  "ansi",
-  "fmt",
-  "std",
-  "tracing-log",
-  "env-filter",
+    "ansi",
+    "fmt",
+    "std",
+    "tracing-log",
+    "env-filter",
 ] }
 
-serde = { version = "1.0", default-features = false, features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", default-features = false }
 
-linode-api-client = { path = "./linode-api-client", default-features = false }
-public-ip = { version = "0.2", default-features = false, features = [
-  "all-providers",
-  "tokio-dns-resolver",
-  "tokio-http-resolver",
-] }
-
-tokio = { version = "1.46", default-features = false, features = [
-  "rt",
-  "signal",
-  "rt-multi-thread",
-  "macros",
+tokio = { version = "1.54", default-features = false, features = [
+    "rt",
+    "signal",
+    "rt-multi-thread",
+    "macros",
 ] }
 tokio-util = { version = "0.7", default-features = false, features = ["io"] }
-reqwest = { version = "0.12", default-features = false, features = [
-  "rustls-tls",
-  "json",
+reqwest = { version = "0.13", default-features = false, features = [
+    "rustls",
+    "json",
+    "query",
 ] }
 
-url = { version = "2.5", default-features = false }
+[dev-dependencies]
+httpmock = { version = "0.9", default-features = false }
 
 [profile.dev.package."*"]
 opt-level = 3
@@ -77,6 +72,3 @@ opt-level = 3
 lto = "thin"
 opt-level = "z"
 strip = true
-
-[workspace]
-members = ["linode-api-client"]
