@@ -44,6 +44,7 @@ async fn update(
     }));
   }
 
+  info!("Checking public IPv4 and IPv6 addresses");
   let client = Client::builder()
     .timeout(Duration::from_secs(30))
     .build()
