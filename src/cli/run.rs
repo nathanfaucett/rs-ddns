@@ -71,6 +71,7 @@ pub async fn run_forever_command(
   interval_in_seconds: u64,
   cancellation_token: CancellationToken,
 ) -> io::Result<()> {
+  tracing::info!("Checking public IP immediately, then every {interval_in_seconds} seconds");
   let mut last_addresses = None;
   ddns_cached(config.as_ref(), domains.as_deref(), &mut last_addresses).await?;
   loop {
@@ -81,6 +82,7 @@ pub async fn run_forever_command(
       }
       _ = tokio::time::sleep(Duration::from_secs(interval_in_seconds)) => {
         ddns_cached(config.as_ref(), domains.as_deref(), &mut last_addresses).await?;
+        tracing::info!("Next public IP check in {interval_in_seconds} seconds");
       }
     }
   }

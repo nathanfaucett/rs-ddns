@@ -20,7 +20,7 @@ pub enum Command {
   Watch {
     #[arg(long, short = 'd')]
     domains: Option<Vec<String>>,
-    #[arg(long = "interval-in-seconds", short = 'i', default_value = "3600")]
+    #[arg(long = "interval-in-seconds", short = 'i', default_value = "60")]
     interval_in_seconds: u64,
   },
 
